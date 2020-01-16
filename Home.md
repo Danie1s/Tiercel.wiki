@@ -36,5 +36,3 @@ Tiercel 是一个简单易用、功能丰富的纯 Swift 下载框架，支持�
 - iOS 10.0+
 - Xcode 11.0+
 - Swift 5.0+
-
-https://github.com/Danie1s/Tiercel/wiki/Tiercel-3.0-%E8%BF%81%E7%A7%BB%E6%8C%87%E5%8D%97)
