@@ -1,5 +1,5 @@
 
-这篇文章我在开发 Tiercel 2.0 完成后所写的，所以里面都是提及 Tiercel 2.0，但是文章里面的内容目前依然适用
+本文是我在开发 Tiercel 2.0 完成后所写的，所以里面提及的是 Tiercel 2.0，但是文章里面的内容目前依然适用
 
 ## 初衷
 
@@ -91,7 +91,7 @@ downloadTask.resume()
 
 ### ResumeData
 
-在 iOS 中，这个`resumeData`简直就是奇葩的存在，如果你有去研究过它，你会觉得不可思议，因为这个东西一直在变，而且经常有Bug，似乎苹果就是不想我们对它进行操作。
+在 iOS 中，这个`resumeData`简直就是奇葩的存在，如果你有去研究过它，你会觉得不可思议，因为这个东西一直在变，而且经常有 Bug，似乎苹果就是不想我们对它进行操作。
 
 #### ResumeData的结构
 
@@ -136,7 +136,7 @@ NSURLSessionResumeServerDownloadDate
   - Bug：使用系统生成的`resumeData`无法直接恢复下载，原因是`currentRequest`和`originalRequest` 的` NSKeyArchived`编码异常，iOS 10.2 及以上会修复这个问题。
   - 解决方法：获取到`resumeData`后，需要对它进行修正，使用修正后的`resumeData`创建 downloadTask，再对 downloadTask 的`currentRequest`和`originalRequest`赋值，[Stack Overflow](https://stackoverflow.com/questions/39346231/resume-nsurlsession-on-ios10/39347461#39347461)上面有具体说明。
 - 在 iOS 11.0 - iOS 11.2：
-  - Bug：由于多次对downloadTask进行 `取消 - 恢复` 操作，生成的`resumeData`会多出一个 key 为`NSURLSessionResumeByteRange`的键值对，所以会导致直接下载成功（实际上没有），下载的文件大小直接变成0，iOS 11.3 及以上会修复这个问题。
+  - Bug：由于多次对 downloadTask 进行 `取消 - 恢复` 操作，生成的`resumeData`会多出一个 key 为`NSURLSessionResumeByteRange`的键值对，所以会导致直接下载成功（实际上没有），下载的文件大小直接变成0，iOS 11.3 及以上会修复这个问题。
   - 解决方法：把 key 为`NSURLSessionResumeByteRange`的键值对删除。
 - 在 iOS 10.3 - iOS 12.1：
   - Bug：从 iOS 10.3 开始，只要对 downloadTask 进行 `取消 - 恢复` 操作，使用生成的`resumeData`创建 downloadTask，它的`originalRequest`为 nil，到目前最新的系统版本（iOS 12.1）仍然一样，虽然不会影响文件的下载，但会影响到下载任务的管理。
