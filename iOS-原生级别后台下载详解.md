@@ -1,4 +1,4 @@
-本文是我在开发 Tiercel 2.0 完成后所写的，所以里面提及的是 Tiercel 2.0，目前 Tiercel 已经开发到 3.0，文章里面的内容目前依然适用，我也会继续更新
+本文是我在开发 Tiercel 2.0 完成后所写的，所以里面提及的是 Tiercel 2.0，目前 Tiercel 已经开发到 3.0，文章里面的内容依然适用，我也会继续更新
 
 2020/1/22 更新：iOS 13 `resumeData`  的结构、iOS 12.0 - iOS 12.2 `resumeData` 引起的 Bug
 
