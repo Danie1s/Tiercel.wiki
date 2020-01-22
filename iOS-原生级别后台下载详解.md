@@ -1,6 +1,6 @@
-本文是我在开发 Tiercel 2.0 完成后所写的，所以里面提及的是 Tiercel 2.0，目前 Tiercel 已经开发到 3.0，文章里面的内容目前依然适用，我也会持续更新
+本文是我在开发 Tiercel 2.0 完成后所写的，所以里面提及的是 Tiercel 2.0，目前 Tiercel 已经开发到 3.0，文章里面的内容目前依然适用，我也会继续更新
 
-2020/1/22 更新：iOS 12.0 - iOS 12.2 `resumeData` 引起的 Bug
+2020/1/22 更新：iOS 13 `resumeData`  的结构、iOS 12.0 - iOS 12.2 `resumeData` 引起的 Bug
 
 ## 初衷
 
@@ -124,8 +124,9 @@ NSURLSessionResumeServerDownloadDate
   - `NSURLSessionResumeInfoLocalPath`改成`NSURLSessionResumeInfoTempFileName`，缓存文件路径变成了缓存文件名
 - 在 iOS 11，改动如下：
   - `NSURLSessionResumeInfoVersion = 4`，`resumeData`版本再次升级，应该是直接跳过 3 了
-  - 如果是多次对 downloadTask 进行 `取消 - 恢复` 操作，生成的`resumeData`会多出一个 key为`NSURLSessionResumeByteRange`的键值对
+  - 从 iOS 11 开始，如果多次对 downloadTask 进行 `取消 - 恢复` 操作，生成的`resumeData`会多出一个 key为`NSURLSessionResumeByteRange`的键值对
 - 在 iOS 12，`resumeData`编码方式改变，需要用`NSKeyedUnarchiver`来解码，结构没有改变
+- 在 iOS 13，`NSURLSessionResumeInfoVersion = 5`，结构没有改变
 
 了解`resumeData`结构对解决它引起的 Bug，实现离线断点续传，起到关键作用。
 
@@ -315,7 +316,6 @@ func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithErro
 如果大家有耐心把前面的内容认真看完，那么恭喜你们，你们已经了解了 iOS 后台下载的所有特性和注意事项，同时你们也已经明白为什么目前没有一款完整实现后台下载的开源框架，因为 Bug 和要处理的情况实在是太多。这篇文章只是我个人的一些总结，可能会存在没有发现问题或者细节，如果有新的发现，请给我留言。
 
 目前 [Tiercel 2](https://github.com/Danie1s/Tiercel) 已经发布，完美地支持后台下载，还加入了文件校验等功能，需要了解更多的细节，可以参考代码，欢迎各位使用，测试，提交 Bug 和建议。
-
 
 
 
