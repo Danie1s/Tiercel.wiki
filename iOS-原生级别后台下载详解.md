@@ -1,5 +1,6 @@
+本文是我在开发 Tiercel 2.0 完成后所写的，所以里面提及的是 Tiercel 2.0，目前 Tiercel 已经开发到 3.0，文章里面的内容目前依然适用，我也会持续更新
 
-本文是我在开发 Tiercel 2.0 完成后所写的，所以里面提及的是 Tiercel 2.0，但是文章里面的内容目前依然适用
+2020/1/22 更新：iOS 12.0 - iOS 12.2 `resumeData` 引起的 Bug
 
 ## 初衷
 
@@ -138,8 +139,13 @@ NSURLSessionResumeServerDownloadDate
 - 在 iOS 11.0 - iOS 11.2：
   - Bug：由于多次对 downloadTask 进行 `取消 - 恢复` 操作，生成的`resumeData`会多出一个 key 为`NSURLSessionResumeByteRange`的键值对，所以会导致直接下载成功（实际上没有），下载的文件大小直接变成0，iOS 11.3 及以上会修复这个问题。
   - 解决方法：把 key 为`NSURLSessionResumeByteRange`的键值对删除。
-- 在 iOS 10.3 - iOS 12.1：
-  - Bug：从 iOS 10.3 开始，只要对 downloadTask 进行 `取消 - 恢复` 操作，使用生成的`resumeData`创建 downloadTask，它的`originalRequest`为 nil，到目前最新的系统版本（iOS 12.1）仍然一样，虽然不会影响文件的下载，但会影响到下载任务的管理。
+- 在 iOS 12.0 - iOS 12.2：
+  - Bug：一个下载任务第一次开启后，在还没有接收到任何数据的时候马上使用`cancel(byProducingResumeData:)`取消任务，会产生一个内容为空的`resumeData`。由于实际上还没有接收到任何数据，所以正常来说是不应该产生`resumeData`，在其他系统版本也确实没有产生`resumeData`。如果使用这个`resumeData`恢复下载，会产生错误
+  - 解决办法：有两种办法：
+    - 判断是否存在缓存文件，由于实际上还没有接收到任何数据，自然也不会有缓存文件
+    - 判断是否已经接收到数据
+- 在 iOS 10.3 - 最新的系统版本（iOS 13.3）：
+  - Bug：从 iOS 10.3 开始，只要对 downloadTask 进行 `取消 - 恢复` 操作，使用`resumeData`创建 downloadTask，它的`originalRequest`为 nil，到目前最新的系统版本（iOS 13.3）仍然一样，虽然不会影响文件的下载，但会影响到下载任务的管理。
   - 解决方法：使用`currentRequest`匹配任务，这里涉及到一个重定向问题，后面会有详细说明。
 
 以上是目前总结出的`resumeData`在不同的系统版本出现的改动和 Bug，解决的具体代码可以参考`Tiercel`。
@@ -152,11 +158,11 @@ NSURLSessionResumeServerDownloadDate
 
 为了测试 downloadTask 在不同情况下的表现，花费了大量的时间和精力，具体如下：
 
-|        操作         |                             创建                             |                            运行中                            |                       暂停（suspend）                        |             取消（cancelByProducingResumeData）              |                        取消（cancel）                        |
+|        操作         |                             创建                             |                            运行中                            |                       暂停（suspend）                        |            取消（cancel(byProducingResumeData:)）            |                        取消（cancel）                        |
 | :-----------------: | :----------------------------------------------------------: | :----------------------------------------------------------: | :----------------------------------------------------------: | :----------------------------------------------------------: | :----------------------------------------------------------: |
 |   立即产生的效果    |         在 App 沙盒的 caches 文件夹里面创建 tmp 文件         |        把下载的数据写入 caches 文件夹里面的 tmp 文件         |            caches 文件夹里面的 tmp 文件不会被移动            | caches 文件夹里面的 tmp 文件会被移动到 Tmp 文件夹，会调用 didCompleteWithError | caches 文件夹里面的tmp 文件会被删除，会调用 didCompleteWithError |
 |      进入后台       |                         自动开启下载                         |                           继续下载                           |                       没有发生任何事情                       |                       没有发生任何事情                       |                       没有发生任何事情                       |
-|    手动kill App     | 关闭的时候 caches 文件夹里面的 tmp 文件会被删除，重新打开 App 后创建相同 identifier 的 session，会调用 didCompleteWithError（等于调用了 cancel） | 关闭的时候下载停止了，caches 文件夹里面的 tmp 文件不会被移动，重新打开 App 后创建相同 identifier 的 session，tmp文件会被移动到Tmp文件夹，会调用 didCompleteWithError（等于调用了 cancelByProducingResumeData） | 关闭的时候 caches 文件夹里面的 tmp 文件不会被移动，重新打开 App 后创建相同 identifier 的 session，tmp 文件会被移动到 Tmp 文件夹，会调用 didCompleteWithError（等于调用了 cancelByProducingResumeData） |                       没有发生任何事情                       |                       没有发生任何事情                       |
+|    手动kill App     | 关闭的时候 caches 文件夹里面的 tmp 文件会被删除，重新打开 App 后创建相同 identifier 的 session，会调用 didCompleteWithError（等于调用了 cancel） | 关闭的时候下载停止了，caches 文件夹里面的 tmp 文件不会被移动，重新打开 App 后创建相同 identifier 的 session，tmp文件会被移动到Tmp文件夹，会调用 didCompleteWithError（等于调用了 cancel(byProducingResumeData:)） | 关闭的时候 caches 文件夹里面的 tmp 文件不会被移动，重新打开 App 后创建相同 identifier 的 session，tmp 文件会被移动到 Tmp 文件夹，会调用 didCompleteWithError（等于调用了 cancel(byProducingResumeData:)） |                       没有发生任何事情                       |                       没有发生任何事情                       |
 | crash或者被系统关闭 | 自动开启下载，caches 文件夹里面的 tmp 文件不会被移动，重新打开 App 后，不管是否有创建相同 identifier 的 session，都会继续下载（保持下载状态） | 继续下载，caches 文件夹里面的 tmp 文件不会被移动，重新打开 App 后，不管是否有创建相同 identifier 的 session，都会继续下载（保持下载状态） | caches 文件夹里面的 tmp 文件不会被移动，重新打开 app 后创建相同 identifier 的 session，不会调用 didCompleteWithError，session 里面还保存着 task，此时task还是暂停状态，可以恢复下载 |                       没有发生任何事情                       |                       没有发生任何事情                       |
 
 支持后台下载的`URLSessionDownloadTask`，真实类型是`__NSCFBackgroundDownloadTask`，具体表现跟普通的有很大的差别，根据上面的表格和苹果官方文档：
@@ -164,20 +170,20 @@ NSURLSessionResumeServerDownloadDate
 - 当创建了`Background Sessions`，系统会把它的`identifier`记录起来，只要 App 重新启动后，创建对应的`Background Sessions`，它的代理方法也会继续被调用
 - 如果是任务被`session`管理，则下载中的 tmp 格式缓存文件会在沙盒的 caches 文件夹里；如果不被`session`管理，且可以恢复，则缓存文件会被移动到 Tmp 文件夹里；如果不被`session`管理，且不可以恢复，则缓存文件会被删除。即：
   - downloadTask 运行中和调用`suspend`方法，缓存文件会在沙盒的 caches 文件夹里
-  - 调用`cancelByProducingResumeData`方法，则缓存文件会在 Tmp 文件夹里
+  - 调用`cancel(byProducingResumeData:)`方法，则缓存文件会在 Tmp 文件夹里
   - 调用`cancel`方法，缓存文件会被删除
-- 手动 Kill App 会调用了`cancelByProducingResumeData`或者`cancel`方法
-  - 在 iOS 8 上，手动 kill 会马上调用`cancelByProducingResumeData`或者`cancel`方法，然后会调用`urlSession(_:task:didCompleteWithError:)`代理方法
-  - 在 iOS 9 - iOS 12 上，手动 kill 会马上停止下载，当 App 重新启动后，创建对应的`Background Sessions`后，才会调用`cancelByProducingResumeData`或者`cancel`方法，然后会调用`urlSession(_:task:didCompleteWithError:)`代理方法
+- 手动 Kill App 会调用了`cancel(byProducingResumeData:)`或者`cancel`方法
+  - 在 iOS 8 上，手动 kill 会马上调用`cancel(byProducingResumeData:)`或者`cancel`方法，然后会调用`urlSession(_:task:didCompleteWithError:)`代理方法
+  - 在 iOS 9 - iOS 12 上，手动 kill 会马上停止下载，当 App 重新启动后，创建对应的`Background Sessions`后，才会调用`cancel(byProducingResumeData:)`或者`cancel`方法，然后会调用`urlSession(_:task:didCompleteWithError:)`代理方法
 - 进入后台、crash 或者被系统关闭，系统会有另外一条进程对下载任务进行管理，没有开启的任务会自动开启，已经开启的会保持原来的状态（继续运行或者暂停），当 App 重新启动后，创建对应的`Background Sessions`，可以使用`session.getTasksWithCompletionHandler(_:)`方法来获取任务，session 的代理方法也会继续被调用（如果需要）
 - 最令人意外的是，只要没有手动 Kill App，就算重启手机，重启完成后原来在运行的下载任务还是会继续下载，实在牛逼
 
 既然已经总结出规律，那么处理起来就简单了：
 
 - 在 App 启动的时候创建`Background Sessions`
-- 使用`cancelByProducingResumeData`方法暂停任务，保证可以恢复任务
+- 使用`cancel(byProducingResumeData:)`方法暂停任务，保证可以恢复任务
   - 其实也可以使用`suspend`方法，但在 iOS 10.0 - iOS 10.1 中暂停后如果不马上恢复任务，会无法恢复任务，这又是一个Bug，所以不建议
-- 手动 Kill App 会调用了`cancelByProducingResumeData`或者`cancel`，最后会调用`urlSession(_:task:didCompleteWithError:)`代理方法，可以在这里做集中处理，管理 downloadTask，把`resumeData`保存起来
+- 手动 Kill App 会调用了`cancel(byProducingResumeData:)`或者`cancel`，最后会调用`urlSession(_:task:didCompleteWithError:)`代理方法，可以在这里做集中处理，管理 downloadTask，把`resumeData`保存起来
 - 进入后台、crash 或者被系统关闭，不影响原来任务的状态，当 App 重新启动后，创建对应的`Background Sessions`后，使用`session.getTasksWithCompletionHandler(_:)`来获取任务
 
 #### 下载完成
@@ -302,7 +308,7 @@ func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithErro
 
 - 沙盒路径：用 Xcode 运行和停止项目，可以达到 App crash 的效果，但是无论是用真机还是模拟器，每用 Xcode 运行一次，都会改变沙盒路径，这会导致系统对 downloadTask 相关的文件操作失败，在某些情况系统记录的是上次的项目沙盒路径，最终导致出现无法开启任务下载、找不到文件夹等错误。我刚开始就是遇到这种情况，我并不知道是这个原因，所以觉得无法预测，也无法解决。各位在开发测试的时候，一定要注意。
 - 真机与模拟器：由于 iOS 后台下载的特性和注意事项实在太多，而且不同的 iOS 版本之间还存在一定的差别，所以使用模拟器进行开发和测试是一种很方便的选择。但是有些特性在真机和模拟器上表现又会不一样，例如在模拟器上下载任务的并发数是很大的，而在真机上则很小（在 iOS 12 上是 6），所以一定要在真机上进行测试或者校验，以真机的结果为准。
-- 缓存文件：前面说了恢复下载依靠的是`resumeData`，其实还需要对应的缓存文件，在`resumeData`里可以得到缓存文件的文件名（在 iOS 8 获得的是缓存文件路径），因为之前推荐使用`cancelByProducingResumeData`方法暂停任务，那么缓存文件会被移动到沙盒的 Tmp 文件夹，这个文件夹的数据在某些时候会被系统自动清理掉，所以为了以防万一，最好是额外保存一份。
+- 缓存文件：前面说了恢复下载依靠的是`resumeData`，其实还需要对应的缓存文件，在`resumeData`里可以得到缓存文件的文件名（在 iOS 8 获得的是缓存文件路径），因为之前推荐使用`cancel(byProducingResumeData:)`方法暂停任务，那么缓存文件会被移动到沙盒的 Tmp 文件夹，这个文件夹的数据在某些时候会被系统自动清理掉，所以为了以防万一，最好是额外保存一份。
 
 ## 最后
 
