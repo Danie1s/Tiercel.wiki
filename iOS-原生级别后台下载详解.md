@@ -124,7 +124,7 @@ NSURLSessionResumeServerDownloadDate
   - `NSURLSessionResumeInfoLocalPath`改成`NSURLSessionResumeInfoTempFileName`，缓存文件路径变成了缓存文件名
 - 在 iOS 11，改动如下：
   - `NSURLSessionResumeInfoVersion = 4`，`resumeData`版本再次升级，应该是直接跳过 3 了
-  - 从 iOS 11 开始，如果多次对 downloadTask 进行 `取消 - 恢复` 操作，生成的`resumeData`会多出一个 key为`NSURLSessionResumeByteRange`的键值对
+  - 从 iOS 11 开始，如果多次对 downloadTask 进行 `取消 - 恢复` 操作，生成的`resumeData`会多出一个 key 为`NSURLSessionResumeByteRange`的键值对
 - 在 iOS 12，`resumeData`编码方式改变，需要用`NSKeyedUnarchiver`来解码，结构没有改变
 - 在 iOS 13，`NSURLSessionResumeInfoVersion = 5`，结构没有改变
 
