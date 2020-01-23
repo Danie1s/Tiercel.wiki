@@ -266,7 +266,7 @@ func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithErro
 
 意思是始终遵从重定向，并且不会调用`urlSession(_:task:willPerformHTTPRedirection:newRequest:completionHandler:)`方法。
 
-前面有提到 downloadTask 的`originalRequest`有可能为 nil，只能用`currentRequest`来匹配任务进行管理，但`currentRequest`也有可能因为重定向而发生改变，而重定向的代理方法又不会调用，所以只能用KVO来观察`currentRequest`，这样就可以获取到最新的`currentRequest`
+前面有提到 downloadTask 的`originalRequest`有可能为 nil，只能用`currentRequest`来匹配任务进行管理，但`currentRequest`也有可能因为重定向而发生改变，而重定向的代理方法又不会调用，所以只能用 KVO 来观察`currentRequest`，这样就可以获取到最新的`currentRequest`
 
 ### 最大并发数
 
