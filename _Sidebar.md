@@ -8,5 +8,6 @@
   - [日志](https://github.com/Danie1s/Tiercel/wiki/%E7%94%A8%E6%B3%95#日志)
   - [错误处理](https://github.com/Danie1s/Tiercel/wiki/%E7%94%A8%E6%B3%95#错误处理)
   - [进阶用法](https://github.com/Danie1s/Tiercel/wiki/%E7%94%A8%E6%B3%95#进阶用法)
+- [常见问题](https://github.com/Danie1s/Tiercel/wiki/常见问题)
 - [iOS 原生级别后台下载详解](https://github.com/Danie1s/Tiercel/wiki/iOS-原生级别后台下载详解)
 
